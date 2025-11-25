@@ -23,7 +23,7 @@ module.exports = (sequelize, DataTypes) => {
     ImageData: DataTypes.BLOB('long'),
   }, 
   {
-    tableName: 'komiks',
+    tableName: 'komik',
   }
     
 );

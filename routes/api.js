@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const multer = require('multer');
-const komikController = require('../controllers/komikService');
+const komikController = require('../controllers/komikController');
 const upload = multer({storage: multer.memoryStorage()});
 
 router.post('/komik', upload.single('image'), komikController.createKomik);
