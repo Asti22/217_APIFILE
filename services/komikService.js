@@ -1,89 +1,71 @@
-// controllers/komikController.js
+// KomikService.js
 
-// 1. IMPORTS
-const db = require('../models');
-const komikService = require('../services/komikService');
+async function createKomik(database, komikData) {
+    const { title, description, author, imageType, imageName, imageData } = komikData;
 
-// 2. CONTROLLER CREATE KOMIK (POST)
-async function createKomik(req, res) {
-  try {
-    const komikData = req.body;
-    
-    // Menambahkan data file jika ada
-    if (req.file) {
-      komikData.imageType = req.file.mimetype;
-      komikData.imageName = req.file.originalname;
-      komikData.imageData = req.file.buffer;
+    if (!title || !description || !author) {
+        throw new Error('Title, description, dan author wajib diisi');
     }
 
-    const result = await komikService.createKomik(db, komikData);
-    res.status(201).json({ success: true, data: result });
-  } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
-  }
-}
-
-// 3. CONTROLLER READ ALL KOMIK (GET)
-async function getAllKomik(req, res) {
-  try {
-    const result = await komikService.getAllKomik(db);
-    res.status(200).json({ 
-      success: true,
-      data: result 
+    const newKomik = await database.Komik.create({
+        title,
+        description,
+        author,
+        imageType: imageType || null,
+        imageName: imageName || null,
+        imageData: imageData || null,
     });
-  } catch (error) {
-    res.status(500).json({ success: false, error: error.message });
-  }
+
+    return newKomik;
 }
 
-// 4. CONTROLLER READ BY ID (GET)
-async function getKomikById(req, res) {
-  try {
-    const { id } = req.params;
-    const result = await komikService.getKomikById(db, id);
-    res.status(200).json({
-      success: true,
-      data: result,
+async function getAllKomik(database) {
+    const komiks = await database.Komik.findAll();
+
+    return komiks.map(k => {
+        if (k.imageData) {
+            k.imageData = k.imageData.toString('base64');
+        }
+        return k;
     });
-  } catch (error) {
-    res.status(404).json({ success: false, error: error.message });
-  }
 }
 
-// 5. CONTROLLER UPDATE KOMIK (PUT/PATCH)
-async function updateKomik(req, res) {
-  try {
-    const komikData = req.body;
-    
-    // Menambahkan data file jika ada
-    if (req.file) {
-      komikData.imageType = req.file.mimetype;
-      komikData.imageName = req.file.originalname;
-      komikData.imageData = req.file.buffer;
+async function getKomikById(database, id) {
+    const komik = await database.Komik.findByPk(id);
+
+    if (!komik) throw new Error('Komik tidak ditemukan');
+
+    if (komik.imageData) {
+        komik.imageData = komik.imageData.toString('base64');
     }
 
-    const result = await komikService.updateKomik(db, req.params.id, komikData);
-    res.json({ success: true, data: result });
-  } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
-  }
+    return komik;
 }
 
-// 6. CONTROLLER DELETE KOMIK (DELETE)
-async function deleteKomik(req, res) {
-  try {
-    const result = await komikService.deleteKomik(db, req.params.id);
-    res.json({ success: true, message: result.message });
-  } catch (error) {
-    res.status(400).json({ success: false, error: error.message });
-  }
+async function updateKomik(database, id, komikData) {
+    const komik = await database.Komik.findByPk(id);
+    if (!komik) {
+        throw new Error(`Komik dengan ID ${id} tidak ditemukan`);
+    }
+
+    await komik.update(komikData);
+    return komik;
 }
 
-// 7. EKSPOR SEMUA CONTROLLER
+async function deleteKomik(database, id) {
+    const komik = await database.Komik.findByPk(id);
+    if (!komik) {
+        throw new Error(`Komik dengan ID ${id} tidak ditemukan`);
+    }
+
+    await komik.destroy();
+    return { message: `Komik dengan ID ${id} berhasil dihapus` };
+}
+
 module.exports = {
-  createKomik,
-  getAllKomik,
-  getKomikById,
-  updateKomik,
-  deleteKomik,
+    createKomik,
+    getAllKomik,
+    getKomikById,
+    updateKomik,
+    deleteKomik,
 };
